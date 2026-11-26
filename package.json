@@ -1,0 +1,13 @@
+{
+  "name": "video-dl",
+  "version": "1.0.0",
+  "description": "Telechaje videyo san watermark depi TikTok, Instagram, YouTube ak lòt rezo",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
