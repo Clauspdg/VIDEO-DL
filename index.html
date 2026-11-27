@@ -2,428 +2,574 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>VideoDL — Telechaje & Tags</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>VideoDL</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  :root{
-    --bg:#0d0f14;--card:#161920;--border:#252830;
-    --accent:#7c5cfc;--accent2:#4ecdba;
-    --text:#e8eaf0;--muted:#7a7f8e;
-  }
-  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080a0f;--surface:#111318;--card:#181c24;--border:#1e2330;
+  --accent:#8b5cf6;--accent2:#06d6a0;--accent3:#f72585;
+  --text:#f0f2f8;--muted:#5a6075;--muted2:#3a3f52;
+  --radius:16px;--shadow:0 8px 32px rgba(0,0,0,.5);
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
 
-  .header{padding:28px 24px 0;text-align:center}
-  .logo{font-size:1.6rem;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-  .sub{color:var(--muted);font-size:.82rem;margin-top:4px}
-  .cloud-badge{display:inline-block;background:#0d1f2d;color:var(--accent2);border:1px solid var(--accent2);border-radius:20px;padding:3px 10px;font-size:.7rem;font-weight:700;margin-top:6px}
+/* ── APP SHELL ── */
+.app{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
 
-  .wrap{max-width:680px;margin:0 auto;padding:24px 16px 60px}
+/* ── HEADER ── */
+.header{padding:16px 20px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;z-index:10}
+.btn-back{width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:1rem;cursor:pointer;display:none;align-items:center;justify-content:center;transition:.2s;flex-shrink:0}
+.btn-back:hover{background:var(--border)}
+.logo{font-size:1.1rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;flex:1}
+.cloud-pill{background:rgba(6,214,160,.1);color:var(--accent2);border:1px solid rgba(6,214,160,.25);border-radius:20px;padding:3px 10px;font-size:.68rem;font-weight:700;display:none}
 
-  .url-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-top:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .url-box input{flex:1;min-width:180px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:.95rem;padding:12px 14px;outline:none;transition:.2s}
-  .url-box input:focus{border-color:var(--accent)}
-  .url-box input::placeholder{color:var(--muted)}
-  .btn-sm{background:var(--border);border:none;color:var(--text);padding:12px 14px;border-radius:10px;cursor:pointer;font-size:.82rem;white-space:nowrap;transition:.2s}
-  .btn-sm:hover{background:#2e3240}
-  .btn-go{background:var(--accent);border:none;color:#fff;padding:12px 20px;border-radius:10px;cursor:pointer;font-weight:700;font-size:.9rem;white-space:nowrap;transition:.2s}
-  .btn-go:hover{filter:brightness(1.15)}
-  .btn-go:disabled{opacity:.45;cursor:not-allowed}
+/* ── SCREENS ── */
+.screens{flex:1;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .35s;padding-bottom:env(safe-area-inset-bottom)}
+.screen.hidden-left{transform:translateX(-100%);opacity:0;pointer-events:none}
+.screen.hidden-right{transform:translateX(100%);opacity:0;pointer-events:none}
+.screen.active{transform:translateX(0);opacity:1}
 
-  .platforms{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:center}
-  .badge{padding:5px 12px;border-radius:20px;font-size:.72rem;font-weight:700;opacity:.7}
-  .badge.tiktok{background:#010101;color:#69c9d0;border:1px solid #333}
-  .badge.instagram{background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff}
-  .badge.youtube{background:#ff0000;color:#fff}
-  .badge.twitter{background:#1da1f2;color:#fff}
-  .badge.facebook{background:#1877f2;color:#fff}
-  .badge.pinterest{background:#e60023;color:#fff}
+/* ── SEARCH SCREEN ── */
+#s-search{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:40px 20px}
+.hero{text-align:center;margin-bottom:40px}
+.hero-icon{font-size:3rem;margin-bottom:12px;display:block}
+.hero-title{font-size:1.8rem;font-weight:900;letter-spacing:-1px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.hero-sub{color:var(--muted);font-size:.82rem;margin-top:8px}
+.search-box{width:100%;max-width:520px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.search-input{width:100%;background:transparent;border:none;color:var(--text);font-size:.95rem;padding:16px 18px;outline:none}
+.search-input::placeholder{color:var(--muted)}
+.search-actions{display:flex;gap:1px;padding:0 10px 10px;gap:8px}
+.btn-paste{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:11px;border-radius:10px;cursor:pointer;font-size:.82rem;transition:.2s;font-weight:600}
+.btn-paste:hover{background:var(--border)}
+.btn-search{flex:2;background:linear-gradient(135deg,var(--accent),#6d28d9);border:none;color:#fff;padding:11px;border-radius:10px;cursor:pointer;font-size:.9rem;font-weight:700;transition:.2s}
+.btn-search:hover{filter:brightness(1.1)}
+.btn-search:disabled{opacity:.5;cursor:not-allowed}
+.platforms-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:28px;max-width:400px}
+.plat{padding:5px 12px;border-radius:20px;font-size:.7rem;font-weight:700;opacity:.6}
+.plat-tk{background:#010101;color:#69c9d0;border:1px solid #222}
+.plat-ig{background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);color:#fff}
+.plat-yt{background:#ff0000;color:#fff}
+.plat-tw{background:#1da1f2;color:#fff}
+.plat-fb{background:#1877f2;color:#fff}
 
-  #info-card{display:none;background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-top:20px}
+/* ── RESULTS SCREEN ── */
+#s-result{padding:0}
 
-  .thumb-wrap{position:relative}
-  .thumb-wrap img{width:100%;height:220px;object-fit:cover;display:block}
-  .platform-pill{position:absolute;top:10px;left:10px;padding:4px 12px;border-radius:20px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
-  .pill-tiktok{background:#010101;color:#69c9d0}
-  .pill-instagram{background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);color:#fff}
-  .pill-youtube{background:#ff0000;color:#fff}
-  .pill-twitter{background:#1da1f2;color:#fff}
-  .pill-facebook{background:#1877f2;color:#fff}
-  .pill-pinterest{background:#e60023;color:#fff}
-  .pill-other{background:#333;color:#fff}
-  .wm-badge{position:absolute;top:10px;right:10px;background:#0a0a0a;color:var(--accent2);padding:4px 10px;border-radius:20px;font-size:.7rem;font-weight:700;border:1px solid var(--accent2)}
+/* Media hero */
+.media-hero{position:relative;background:var(--surface)}
+.media-hero img.single-thumb{width:100%;max-height:260px;object-fit:cover;display:block}
+.media-hero-overlay{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(8,10,15,.95),transparent);padding:16px}
+.media-platform-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.plat-badge{padding:4px 10px;border-radius:20px;font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.pb-tiktok{background:#010101;color:#69c9d0;border:1px solid #333}
+.pb-instagram{background:linear-gradient(135deg,#f09433,#dc2743,#bc1888);color:#fff}
+.pb-youtube{background:#ff0000;color:#fff}
+.pb-twitter{background:#1da1f2;color:#fff}
+.pb-facebook{background:#1877f2;color:#fff}
+.pb-other{background:#333;color:#fff}
+.wm-pill{background:rgba(6,214,160,.15);color:var(--accent2);border:1px solid rgba(6,214,160,.4);padding:4px 10px;border-radius:20px;font-size:.68rem;font-weight:700}
+.media-title{font-size:1rem;font-weight:700;line-height:1.3}
+.media-uploader{color:var(--muted);font-size:.78rem;margin-top:3px}
 
-  .info-body{padding:16px}
-  .title{font-size:1rem;font-weight:700;line-height:1.4;margin-bottom:6px}
-  .uploader{color:var(--muted);font-size:.82rem;margin-bottom:12px}
-  .stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}
-  .stat{font-size:.78rem;color:var(--muted)}
-  .stat span{color:var(--text);font-weight:600}
-  .desc{font-size:.8rem;color:var(--muted);line-height:1.5;border-top:1px solid var(--border);padding-top:12px;margin-top:4px;white-space:pre-wrap;word-break:break-word;max-height:100px;overflow-y:auto}
+/* Carousel grid */
+.carousel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:3px;padding:3px}
+.carousel-item{position:relative;aspect-ratio:1;overflow:hidden;background:var(--surface);cursor:pointer}
+.carousel-item img{width:100%;height:100%;object-fit:cover;display:block}
+.carousel-item .ci-type{position:absolute;top:5px;left:5px;background:rgba(0,0,0,.7);color:#fff;border-radius:4px;padding:2px 6px;font-size:.65rem;font-weight:700}
+.carousel-item .ci-dl{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,rgba(0,0,0,.85),transparent);padding:8px 6px 6px;display:flex;align-items:center;justify-content:space-between}
+.carousel-item .ci-num{color:rgba(255,255,255,.7);font-size:.7rem;font-weight:700}
+.ci-btn{background:var(--accent);border:none;color:#fff;border-radius:6px;padding:4px 8px;font-size:.7rem;cursor:pointer;font-weight:700;transition:.2s}
+.ci-btn:hover{filter:brightness(1.2)}
 
-  .tags-section{padding:14px 16px;border-top:1px solid var(--border)}
-  .tags-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px}
-  .tags-title{font-size:.85rem;font-weight:700;color:var(--accent2)}
-  .tags-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .btn-copy{background:var(--border);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:.75rem;transition:.2s}
-  .btn-copy:hover{background:#2e3240}
-  .btn-copy.copied{color:var(--accent2);border-color:var(--accent2)}
-  .tags-cloud{display:flex;flex-wrap:wrap;gap:7px;max-height:150px;overflow-y:auto;padding-bottom:4px}
-  .tag{background:#1e2235;color:var(--accent);padding:5px 12px;border-radius:20px;font-size:.78rem;cursor:pointer;border:1px solid transparent;transition:.15s;user-select:none;white-space:nowrap}
-  .tag:hover{border-color:var(--accent)}
-  .tag.selected{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* Info section */
+.info-section{padding:16px 18px}
+.info-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.info-stat{font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:4px}
+.info-stat b{color:var(--text)}
+.info-desc{margin-top:10px;font-size:.78rem;color:var(--muted);line-height:1.5;max-height:72px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
 
-  .dl-section{padding:14px 16px;border-top:1px solid var(--border)}
-  .btn-dl{width:100%;background:linear-gradient(135deg,var(--accent),#5a3fcc);border:none;color:#fff;padding:14px;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px}
-  .btn-dl:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
-  .btn-dl:active{transform:none}
-  .btn-dl:disabled{opacity:.5;cursor:not-allowed}
-  .spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none;flex-shrink:0}
-  @keyframes spin{to{transform:rotate(360deg)}}
+/* Tags */
+.tags-section{padding:14px 18px;border-top:1px solid var(--border)}
+.section-label{font-size:.75rem;font-weight:800;color:var(--accent2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.tags-wrap{display:flex;flex-wrap:wrap;gap:6px;max-height:120px;overflow-y:auto}
+.tag-chip{background:rgba(139,92,246,.12);color:var(--accent);padding:5px 12px;border-radius:20px;font-size:.75rem;cursor:pointer;border:1px solid transparent;transition:.15s;user-select:none}
+.tag-chip:hover{border-color:var(--accent)}
+.tag-chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tags-copy-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn-copy{background:var(--card);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:.75rem;transition:.2s;font-weight:600}
+.btn-copy:hover{background:var(--border)}
+.btn-copy.ok{color:var(--accent2);border-color:var(--accent2)}
 
-  #progress-box{display:none;margin-top:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;max-height:140px;overflow-y:auto}
-  #progress-log{font-size:.72rem;color:var(--muted);font-family:'Courier New',monospace;line-height:1.6}
+/* Actions */
+.actions{padding:14px 18px 24px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px}
+.btn-dl{background:linear-gradient(135deg,var(--accent),#6d28d9);border:none;color:#fff;padding:14px;border-radius:12px;font-size:.95rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:.2s;width:100%}
+.btn-dl:hover:not(:disabled){filter:brightness(1.1)}
+.btn-dl:disabled{opacity:.5;cursor:not-allowed}
+.btn-dl.all{background:linear-gradient(135deg,var(--accent2),#059669)}
+.btn-share{background:var(--card);border:1px solid var(--border);color:var(--text);padding:12px;border-radius:12px;font-size:.85rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:.2s;width:100%}
+.btn-share:hover{background:var(--border)}
+.spinner{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
 
-  #status{display:none;margin-top:12px;padding:12px 14px;border-radius:10px;font-size:.85rem;font-weight:600}
-  #status.ok{background:#0d2e1f;color:#4ecdba;border:1px solid #1a4a30}
-  #status.err{background:#2a0a0a;color:#ff6b6b;border:1px solid #4a1515}
+/* Progress */
+.progress-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;max-height:120px;overflow-y:auto;display:none}
+.progress-log{font-size:.68rem;color:var(--muted);font-family:monospace;line-height:1.6}
 
-  #error-box{display:none;background:#2a0a0a;border:1px solid #4a1515;border-radius:10px;padding:12px 14px;margin-top:14px;font-size:.8rem;color:#ff8080}
+/* Toast */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:.82rem;font-weight:600;z-index:999;transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .3s;opacity:0;pointer-events:none;white-space:nowrap;box-shadow:var(--shadow)}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+#toast.ok{border-color:var(--accent2);color:var(--accent2)}
+#toast.err{border-color:var(--accent3);color:var(--accent3)}
 
-  #loading{display:none;text-align:center;padding:30px;color:var(--muted)}
-  .loading-ring{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+/* Loading overlay */
+#overlay{position:fixed;inset:0;background:rgba(8,10,15,.8);display:none;align-items:center;justify-content:center;z-index:50;flex-direction:column;gap:14px}
+#overlay.show{display:flex}
+.ov-ring{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+.ov-text{color:var(--muted);font-size:.85rem}
 
-  .btn-open{background:var(--border);border:none;color:var(--text);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:.8rem;margin-top:8px;transition:.2s}
-  .btn-open:hover{background:#2e3240}
-
-  @media(max-width:500px){
-    .url-box{flex-direction:column}
-    .url-box input{width:100%}
-    .btn-sm,.btn-go{width:100%}
-  }
+@media(max-width:420px){
+  .hero-title{font-size:1.5rem}
+  .search-actions{flex-direction:column}
+  .btn-paste,.btn-search{width:100%;flex:none}
+}
 </style>
 </head>
 <body>
 
-<div class="header">
-  <div class="logo">⬇ VideoDL</div>
-  <div class="sub">Telechaje • San Watermark • Jwenn Tags</div>
-  <div id="cloud-indicator" style="display:none"><span class="cloud-badge">🌐 Aksesib sou tout aparèy</span></div>
-</div>
-
-<div class="wrap">
-  <div class="url-box">
-    <input type="text" id="url-input" placeholder="Cole lyen videyo... TikTok, Instagram, YouTube, Twitter, Facebook"/>
-    <button class="btn-sm" onclick="pasteClip()">📋 Cole</button>
-    <button class="btn-go" id="btn-go" onclick="fetchInfo()">Chèche ▶</button>
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <button class="btn-back" id="btn-back" onclick="goBack()">←</button>
+    <div class="logo">⬇ VideoDL</div>
+    <div class="cloud-pill" id="cloud-pill">🌐 Cloud</div>
   </div>
 
-  <div class="platforms">
-    <span class="badge tiktok">TikTok</span>
-    <span class="badge instagram">Instagram</span>
-    <span class="badge youtube">YouTube</span>
-    <span class="badge twitter">X/Twitter</span>
-    <span class="badge facebook">Facebook</span>
-    <span class="badge pinterest">Pinterest</span>
-  </div>
-
-  <div id="loading">
-    <div class="loading-ring"></div>
-    Ap chache info videyo...
-  </div>
-  <div id="error-box"></div>
-
-  <div id="info-card">
-    <div class="thumb-wrap">
-      <img id="thumbnail" src="" alt="thumbnail" style="display:none"/>
-      <span id="platform-pill" class="platform-pill pill-other"></span>
-      <span id="wm-badge" class="wm-badge" style="display:none">✓ San Watermark</span>
-    </div>
-
-    <div class="info-body">
-      <div class="title" id="vid-title"></div>
-      <div class="uploader" id="uploader"></div>
-      <div class="stats">
-        <div class="stat">👁 <span id="views">—</span></div>
-        <div class="stat">❤️ <span id="likes">—</span></div>
-        <div class="stat">🕐 <span id="duration">—</span></div>
-        <div class="stat">📅 <span id="date">—</span></div>
+  <div class="screens">
+    <!-- SCREEN 1: Search -->
+    <div class="screen active" id="s-search">
+      <div class="hero">
+        <span class="hero-icon">🎬</span>
+        <div class="hero-title">VideoDL</div>
+        <div class="hero-sub">Telechaje • San Watermark • Tags</div>
       </div>
-      <div class="desc" id="desc"></div>
-    </div>
 
-    <div class="tags-section">
-      <div class="tags-header">
-        <span class="tags-title">🏷 Tags &amp; Hashtags <span id="tags-count" style="font-size:.75rem;color:var(--muted);font-weight:400"></span></span>
-        <div class="tags-actions">
-          <button class="btn-copy" id="btn-copy-sel" onclick="copySelected()">Kopye Seleksyon</button>
-          <button class="btn-copy" id="btn-copy-all" onclick="copyAll()">Kopye Tout</button>
+      <div class="search-box">
+        <input class="search-input" id="url-input" type="url" inputmode="url"
+          placeholder="Cole lyen videyo... TikTok, Instagram, Twitter, Facebook"/>
+        <div class="search-actions">
+          <button class="btn-paste" onclick="pasteAndSearch()">📋 Cole &amp; Chèche</button>
+          <button class="btn-search" id="btn-search" onclick="doSearch()">Chèche ▶</button>
         </div>
       </div>
-      <div class="tags-cloud" id="tags-cloud"></div>
+
+      <div class="platforms-row">
+        <span class="plat plat-tk">TikTok</span>
+        <span class="plat plat-ig">Instagram</span>
+        <span class="plat plat-yt">YouTube</span>
+        <span class="plat plat-tw">X/Twitter</span>
+        <span class="plat plat-fb">Facebook</span>
+      </div>
     </div>
 
-    <div class="dl-section">
-      <button class="btn-dl" id="btn-dl" onclick="startDownload()">
-        <div class="spinner" id="dl-spinner"></div>
-        <span id="dl-label">⬇ Telechaje Videyo</span>
-      </button>
-      <div id="progress-box"><div id="progress-log"></div></div>
-      <div id="status"></div>
-      <div id="open-folder-wrap" style="display:none;margin-top:4px">
-        <button class="btn-open" onclick="openFolder()">📁 Ouvri Dosye Telechajman</button>
-      </div>
+    <!-- SCREEN 2: Results -->
+    <div class="screen hidden-right" id="s-result">
+      <!-- Filled by JS -->
     </div>
   </div>
 </div>
 
+<!-- Loading overlay -->
+<div id="overlay">
+  <div class="ov-ring"></div>
+  <div class="ov-text" id="overlay-text">Ap chache...</div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
 <script>
+let IS_CLOUD = false;
 let currentUrl = '';
+let currentData = null;
 let currentTags = [];
 let selectedTags = new Set();
-let IS_CLOUD = false;
 
-// Check mode
+// Init
 fetch('/api/status').then(r=>r.json()).then(d=>{
   IS_CLOUD = d.cloud;
-  if (IS_CLOUD) document.getElementById('cloud-indicator').style.display='block';
+  if (IS_CLOUD) document.getElementById('cloud-pill').style.display='block';
 }).catch(()=>{});
 
-async function pasteClip() {
+document.getElementById('url-input').addEventListener('keydown', e => {
+  if (e.key==='Enter') doSearch();
+});
+
+function goBack() {
+  showScreen('search');
+}
+
+function showScreen(name) {
+  const search = document.getElementById('s-search');
+  const result = document.getElementById('s-result');
+  const back = document.getElementById('btn-back');
+  if (name === 'search') {
+    search.className = 'screen active';
+    result.className = 'screen hidden-right';
+    back.style.display = 'none';
+  } else {
+    search.className = 'screen hidden-left';
+    result.className = 'screen active';
+    back.style.display = 'flex';
+    result.scrollTop = 0;
+  }
+}
+
+async function pasteAndSearch() {
   try {
     const text = await navigator.clipboard.readText();
-    document.getElementById('url-input').value = text.trim();
-    fetchInfo();
+    if (text && text.startsWith('http')) {
+      document.getElementById('url-input').value = text.trim();
+      doSearch();
+    } else {
+      document.getElementById('url-input').focus();
+    }
   } catch (e) {
     document.getElementById('url-input').focus();
   }
 }
 
-document.getElementById('url-input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') fetchInfo();
-});
+async function doSearch() {
+  const urlVal = document.getElementById('url-input').value.trim();
+  if (!urlVal) return;
+  currentUrl = urlVal;
 
+  showOverlay('Ap chache info...');
+  document.getElementById('btn-search').disabled = true;
+
+  try {
+    const r = await fetch('/api/info', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: urlVal })
+    });
+    const data = await r.json();
+    hideOverlay();
+    document.getElementById('btn-search').disabled = false;
+    if (!r.ok || data.error) { showToast('⚠ ' + (data.error || 'Erè enkoni'), 'err'); return; }
+    currentData = data;
+    renderResults(data);
+    showScreen('result');
+  } catch (e) {
+    hideOverlay();
+    document.getElementById('btn-search').disabled = false;
+    showToast('❌ Koneksyon echwe', 'err');
+  }
+}
+
+// ── RENDER RESULTS ──
 function fmt(n) {
   if (!n) return '—';
-  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
-  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
-  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
-  return n.toString();
+  if (n>=1e9) return (n/1e9).toFixed(1)+'B';
+  if (n>=1e6) return (n/1e6).toFixed(1)+'M';
+  if (n>=1e3) return (n/1e3).toFixed(1)+'K';
+  return String(n);
 }
 function fmtDur(s) {
-  if (!s) return '—';
+  if (!s) return '';
   const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
   if (h) return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
   return `${m}:${String(sec).padStart(2,'0')}`;
 }
 function fmtDate(d) {
-  if (!d||d.length!==8) return d||'—';
+  if (!d||d.length!==8) return '';
   return d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8);
 }
-
-async function fetchInfo() {
-  const urlVal = document.getElementById('url-input').value.trim();
-  if (!urlVal) return;
-  currentUrl = urlVal;
-  document.getElementById('error-box').style.display='none';
-  document.getElementById('info-card').style.display='none';
-  document.getElementById('loading').style.display='block';
-  document.getElementById('btn-go').disabled=true;
-
-  try {
-    const r = await fetch('/api/info', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({url:urlVal})
-    });
-    const data = await r.json();
-    document.getElementById('loading').style.display='none';
-    document.getElementById('btn-go').disabled=false;
-    if (!r.ok || data.error) { showError(data.error||'Erè enkoni'); return; }
-    renderInfo(data);
-  } catch(e) {
-    document.getElementById('loading').style.display='none';
-    document.getElementById('btn-go').disabled=false;
-    showError('Koneksyon echwe: '+e.message);
-  }
+function platClass(p) {
+  const m={tiktok:'pb-tiktok',instagram:'pb-instagram',youtube:'pb-youtube',twitter:'pb-twitter',facebook:'pb-facebook'};
+  return m[p]||'pb-other';
+}
+function platName(p) {
+  const m={tiktok:'TikTok',instagram:'Instagram',youtube:'YouTube',twitter:'X/Twitter',facebook:'Facebook'};
+  return m[p]||p;
 }
 
-function showError(msg) {
-  const el=document.getElementById('error-box');
-  el.textContent='⚠ '+msg;
-  el.style.display='block';
-}
-
-function renderInfo(d) {
-  IS_CLOUD = d.is_cloud || IS_CLOUD;
-  currentTags = d.tags||[];
+function renderResults(d) {
+  currentTags = d.tags || [];
   selectedTags.clear();
+  IS_CLOUD = d.is_cloud || IS_CLOUD;
 
-  const img = document.getElementById('thumbnail');
-  if (d.thumbnail) { img.src=d.thumbnail; img.style.display='block'; img.onerror=()=>img.style.display='none'; }
-  else img.style.display='none';
+  let mediaHtml = '';
 
-  const names={tiktok:'TikTok',instagram:'Instagram',youtube:'YouTube',twitter:'X/Twitter',facebook:'Facebook',pinterest:'Pinterest',other:'Videyo'};
-  const pill=document.getElementById('platform-pill');
-  pill.textContent=names[d.platform]||d.platform;
-  pill.className='platform-pill pill-'+(d.platform||'other');
+  if (d.type === 'carousel') {
+    // Grid of carousel items
+    const gridItems = d.items.map(item => `
+      <div class="carousel-item">
+        <img src="${item.thumbnail}" loading="lazy" onerror="this.style.opacity='.2'"/>
+        <div class="ci-type">${item.is_video ? '▶ Videyo' : '📷 Foto'}</div>
+        <div class="ci-dl">
+          <span class="ci-num">${item.index}/${d.count}</span>
+          <button class="ci-btn" onclick="downloadItem(${item.index})">⬇</button>
+        </div>
+      </div>`).join('');
 
-  document.getElementById('wm-badge').style.display = d.platform==='tiktok'?'':'none';
-  document.getElementById('vid-title').textContent = d.title||'(San tit)';
-  document.getElementById('uploader').textContent = d.uploader?'👤 '+d.uploader:'';
-  document.getElementById('views').textContent = fmt(d.view_count);
-  document.getElementById('likes').textContent = fmt(d.like_count);
-  document.getElementById('duration').textContent = fmtDur(d.duration);
-  document.getElementById('date').textContent = fmtDate(d.upload_date);
-  document.getElementById('desc').textContent = d.description||'';
+    mediaHtml = `
+      <div class="media-hero">
+        <div class="carousel-grid">${gridItems}</div>
+        <div class="media-hero-overlay">
+          <div class="media-platform-row">
+            <span class="plat-badge ${platClass(d.platform)}">${platName(d.platform)}</span>
+            <span style="color:var(--accent2);font-size:.8rem;font-weight:700">📋 ${d.count} medya</span>
+            ${d.platform==='tiktok'?'<span class="wm-pill">✓ San WM</span>':''}
+          </div>
+          <div class="media-title">${esc(d.title)}</div>
+          <div class="media-uploader">${d.uploader ? '👤 '+esc(d.uploader) : ''}</div>
+        </div>
+      </div>`;
+  } else {
+    // Single item
+    mediaHtml = `
+      <div class="media-hero">
+        ${d.thumbnail ? `<img class="single-thumb" src="${d.thumbnail}" onerror="this.style.display='none'"/>` : ''}
+        <div class="media-hero-overlay">
+          <div class="media-platform-row">
+            <span class="plat-badge ${platClass(d.platform)}">${platName(d.platform)}</span>
+            ${d.platform==='tiktok'?'<span class="wm-pill">✓ San WM</span>':''}
+            ${d.duration ? `<span style="color:var(--muted);font-size:.75rem">${fmtDur(d.duration)}</span>` : ''}
+          </div>
+          <div class="media-title">${esc(d.title)}</div>
+          <div class="media-uploader">${d.uploader ? '👤 '+esc(d.uploader) : ''}</div>
+        </div>
+      </div>`;
+  }
+
+  // Stats + description
+  const statsHtml = `
+    <div class="info-section">
+      <div class="info-row">
+        ${d.view_count ? `<div class="info-stat">👁 <b>${fmt(d.view_count)}</b></div>` : ''}
+        ${d.like_count ? `<div class="info-stat">❤️ <b>${fmt(d.like_count)}</b></div>` : ''}
+        ${fmtDate(d.upload_date) ? `<div class="info-stat">📅 <b>${fmtDate(d.upload_date)}</b></div>` : ''}
+      </div>
+      ${d.description ? `<div class="info-desc">${esc(d.description)}</div>` : ''}
+    </div>`;
 
   // Tags
-  const cloud=document.getElementById('tags-cloud');
-  cloud.innerHTML='';
-  document.getElementById('tags-count').textContent=currentTags.length?`(${currentTags.length})`:'';
+  const tagChips = currentTags.length
+    ? currentTags.map(t => `<button class="tag-chip" onclick="toggleTag(this,'${esc(t)}')">${esc(t.startsWith('#')?t:'#'+t)}</button>`).join('')
+    : '<span style="color:var(--muted);font-size:.78rem">Pa gen tags</span>';
 
-  if (currentTags.length===0) {
-    cloud.innerHTML='<span style="color:var(--muted);font-size:.8rem">Pa gen tags jwenn</span>';
+  const tagsHtml = `
+    <div class="tags-section">
+      <div class="section-label">
+        🏷 Tags &amp; Hashtags
+        <span style="color:var(--muted);font-weight:400;font-size:.7rem">${currentTags.length} tags</span>
+      </div>
+      <div class="tags-wrap" id="tags-wrap">${tagChips}</div>
+      <div class="tags-copy-row">
+        <button class="btn-copy" id="btn-copy-sel" onclick="copySelected()">Kopye Seleksyon</button>
+        <button class="btn-copy" id="btn-copy-all" onclick="copyAll()">Kopye Tout</button>
+      </div>
+    </div>`;
+
+  // Actions
+  let actionsHtml = `<div class="actions" id="actions-box">`;
+  if (d.type === 'carousel') {
+    actionsHtml += `
+      <button class="btn-dl all" id="btn-dl" onclick="downloadAll()">
+        <div class="spinner" id="dl-spinner"></div>
+        <span id="dl-label">⬇ Telechaje Tout (${d.count} medya)</span>
+      </button>`;
   } else {
-    currentTags.forEach(tag => {
-      const btn=document.createElement('button');
-      btn.className='tag';
-      btn.textContent=tag.startsWith('#')?tag:'#'+tag;
-      btn.onclick=()=>toggleTag(btn,tag);
-      cloud.appendChild(btn);
-    });
+    actionsHtml += `
+      <button class="btn-dl" id="btn-dl" onclick="startDownload(null)">
+        <div class="spinner" id="dl-spinner"></div>
+        <span id="dl-label">⬇ Telechaje Videyo</span>
+      </button>
+      <button class="btn-share" onclick="shareVideo(null)">📤 Pataje / Sove nan Galri</button>`;
   }
+  actionsHtml += `
+    <div class="progress-wrap" id="progress-wrap"><div class="progress-log" id="progress-log"></div></div>
+    ${!IS_CLOUD ? '<button onclick="openFolder()" style="background:transparent;border:none;color:var(--muted);font-size:.75rem;cursor:pointer;padding:4px">📁 Ouvri dosye telechajman</button>' : ''}
+  </div>`;
 
-  // Reset download
-  document.getElementById('btn-dl').disabled=false;
-  document.getElementById('dl-label').textContent='⬇ Telechaje Videyo';
-  document.getElementById('dl-spinner').style.display='none';
-  document.getElementById('progress-box').style.display='none';
-  document.getElementById('progress-log').textContent='';
-  document.getElementById('status').style.display='none';
-  document.getElementById('open-folder-wrap').style.display='none';
-
-  document.getElementById('info-card').style.display='block';
+  document.getElementById('s-result').innerHTML = mediaHtml + statsHtml + tagsHtml + actionsHtml;
 }
 
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── TAGS ──
 function toggleTag(btn, tag) {
-  if (selectedTags.has(tag)) { selectedTags.delete(tag); btn.classList.remove('selected'); }
-  else { selectedTags.add(tag); btn.classList.add('selected'); }
+  if (selectedTags.has(tag)) { selectedTags.delete(tag); btn.classList.remove('on'); }
+  else { selectedTags.add(tag); btn.classList.add('on'); }
 }
 
 function copyAll() {
-  const text=currentTags.map(t=>t.startsWith('#')?t:'#'+t).join(' ');
-  navigator.clipboard.writeText(text).then(()=>flashBtn('btn-copy-all','Kopye Tout'));
+  const text = currentTags.map(t => t.startsWith('#')?t:'#'+t).join(' ');
+  navigator.clipboard.writeText(text).then(() => flashCopy('btn-copy-all','Kopye Tout'));
 }
 function copySelected() {
-  const tags=[...selectedTags];
-  if (!tags.length){copyAll();return;}
-  const text=tags.map(t=>t.startsWith('#')?t:'#'+t).join(' ');
-  navigator.clipboard.writeText(text).then(()=>flashBtn('btn-copy-sel','Kopye Seleksyon'));
+  const tags = [...selectedTags];
+  if (!tags.length) { copyAll(); return; }
+  const text = tags.map(t => t.startsWith('#')?t:'#'+t).join(' ');
+  navigator.clipboard.writeText(text).then(() => flashCopy('btn-copy-sel','Kopye Seleksyon'));
 }
-function flashBtn(id,orig) {
-  const btn=document.getElementById(id);
-  btn.textContent='✓ Kopye!';btn.classList.add('copied');
-  setTimeout(()=>{btn.textContent=orig;btn.classList.remove('copied');},1500);
-}
-
-function startDownload() {
-  if (!currentUrl) return;
-  if (IS_CLOUD) streamDownload(); else localDownload();
+function flashCopy(id, orig) {
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  btn.textContent = '✓ Kopye!'; btn.classList.add('ok');
+  setTimeout(() => { btn.textContent=orig; btn.classList.remove('ok'); }, 1500);
 }
 
-// CLOUD: direct browser download via /api/stream
-function streamDownload() {
-  const btn=document.getElementById('btn-dl');
-  const spinner=document.getElementById('dl-spinner');
-  const label=document.getElementById('dl-label');
-  const statusEl=document.getElementById('status');
+// ── DOWNLOAD ──
+function downloadItem(index) {
+  if (IS_CLOUD) {
+    const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + '&item=' + index;
+    triggerDownload(url, 'media_' + index + '.mp4');
+    showToast('⏳ Telechajman ' + index + ' kòmanse...', 'ok');
+  } else {
+    sseDownload(currentUrl, index);
+  }
+}
 
-  btn.disabled=true;
-  spinner.style.display='block';
-  label.textContent='Ap prepare...';
-  statusEl.style.display='none';
+function downloadAll() {
+  if (!currentData) return;
+  if (IS_CLOUD) {
+    // Download each item sequentially
+    const count = currentData.count || 1;
+    showToast('⏳ ' + count + ' medya ap telechaje...', 'ok');
+    for (let i = 1; i <= count; i++) {
+      setTimeout(() => {
+        const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + '&item=' + i;
+        triggerDownload(url, 'media_' + i + '.mp4');
+      }, (i-1) * 800);
+    }
+  } else {
+    sseDownload(currentUrl, null);
+  }
+}
 
-  const streamUrl='/api/stream?url='+encodeURIComponent(currentUrl);
-  // Create hidden link and click it
-  const a=document.createElement('a');
-  a.href=streamUrl;
-  a.download='video.mp4';
+function startDownload(itemIndex) {
+  if (IS_CLOUD) {
+    const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + (itemIndex ? '&item='+itemIndex : '');
+    triggerDownload(url, 'video.mp4');
+    showToast('⏳ Telechajman kòmanse nan navigatè...', 'ok');
+  } else {
+    sseDownload(currentUrl, itemIndex);
+  }
+}
+
+function triggerDownload(url, filename) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-
-  statusEl.className='ok';
-  statusEl.style.display='block';
-  statusEl.textContent='⏳ Telechajman kòmanse nan navigatè ou...';
-  btn.disabled=false;
-  spinner.style.display='none';
-  label.textContent='⬇ Telechaje Videyo';
 }
 
-// LOCAL: SSE with disk save
-function localDownload() {
-  const btn=document.getElementById('btn-dl');
-  const spinner=document.getElementById('dl-spinner');
-  const label=document.getElementById('dl-label');
-  const progBox=document.getElementById('progress-box');
-  const progLog=document.getElementById('progress-log');
-  const statusEl=document.getElementById('status');
+async function shareVideo(itemIndex) {
+  const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + (itemIndex ? '&item='+itemIndex : '');
+  if (navigator.share) {
+    try {
+      showOverlay('Ap prepare fichye...');
+      const r = await fetch(url);
+      const blob = await r.blob();
+      hideOverlay();
+      const fname = 'video.mp4';
+      const file = new File([blob], fname, { type: 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: currentData?.title || 'Videyo' });
+        return;
+      }
+    } catch (e) {
+      hideOverlay();
+    }
+  }
+  triggerDownload(url, 'video.mp4');
+  showToast('⬇ Videyo ap telechaje', 'ok');
+}
 
-  btn.disabled=true;
-  spinner.style.display='block';
-  label.textContent='Ap telechaje...';
-  progBox.style.display='block';
-  progLog.textContent='';
-  statusEl.style.display='none';
-  document.getElementById('open-folder-wrap').style.display='none';
+// SSE download for local mode
+function sseDownload(videoUrl, itemIndex) {
+  const btn = document.getElementById('btn-dl');
+  const spinner = document.getElementById('dl-spinner');
+  const label = document.getElementById('dl-label');
+  const wrap = document.getElementById('progress-wrap');
+  const log = document.getElementById('progress-log');
+  if (!btn) return;
 
-  fetch('/api/download',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({url:currentUrl})
-  }).then(res=>{
-    const reader=res.body.getReader();
-    const dec=new TextDecoder();
-    let buf='';
-    function read(){
-      reader.read().then(({done,value})=>{
-        if(done)return;
-        buf+=dec.decode(value,{stream:true});
-        const lines=buf.split('\n');buf=lines.pop();
-        lines.forEach(line=>{
-          if(!line.startsWith('data:'))return;
-          try{
-            const{type,data}=JSON.parse(line.slice(5).trim());
-            if(type==='progress'||type==='log'){
-              progLog.textContent+=data+'\n';
-              progBox.scrollTop=progBox.scrollHeight;
-            }else if(type==='done'){
-              btn.disabled=false;spinner.style.display='none';
-              label.textContent='✓ Fini!';
-              statusEl.className='ok';statusEl.style.display='block';
-              statusEl.textContent='✅ Videyo sove nan: '+data;
-              document.getElementById('open-folder-wrap').style.display='block';
-            }else if(type==='error'){
-              btn.disabled=false;spinner.style.display='none';
-              label.textContent='⬇ Telechaje Videyo';
-              statusEl.className='err';statusEl.style.display='block';
-              statusEl.textContent='❌ '+data;
+  btn.disabled = true;
+  if (spinner) spinner.style.display = 'block';
+  if (label) label.textContent = 'Ap telechaje...';
+  if (wrap) wrap.style.display = 'block';
+  if (log) log.textContent = '';
+
+  fetch('/api/download', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: videoUrl, item: itemIndex })
+  }).then(res => {
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    function read() {
+      reader.read().then(({ done, value }) => {
+        if (done) return;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n'); buf = lines.pop();
+        lines.forEach(line => {
+          if (!line.startsWith('data:')) return;
+          try {
+            const { type, data } = JSON.parse(line.slice(5).trim());
+            if (type==='progress'||type==='log') {
+              if (log) { log.textContent += data + '\n'; wrap.scrollTop = wrap.scrollHeight; }
+            } else if (type==='done') {
+              btn.disabled=false;
+              if (spinner) spinner.style.display='none';
+              if (label) label.textContent='✓ Fini!';
+              showToast('✅ Videyo sove!', 'ok');
+            } else if (type==='error') {
+              btn.disabled=false;
+              if (spinner) spinner.style.display='none';
+              if (label) label.textContent='⬇ Telechaje Videyo';
+              showToast('❌ ' + data, 'err');
             }
-          }catch(e){}
+          } catch(e) {}
         });
         read();
       });
     }
     read();
-  }).catch(e=>{
-    btn.disabled=false;spinner.style.display='none';
-    label.textContent='⬇ Telechaje Videyo';
-    const statusEl=document.getElementById('status');
-    statusEl.className='err';statusEl.style.display='block';
-    statusEl.textContent='❌ Erè: '+e.message;
+  }).catch(e => {
+    if (btn) btn.disabled = false;
+    showToast('❌ Erè: ' + e.message, 'err');
   });
 }
 
-function openFolder(){fetch('/api/open-folder');}
+function openFolder() { fetch('/api/open-folder'); }
+
+// ── UI HELPERS ──
+function showOverlay(text) {
+  document.getElementById('overlay-text').textContent = text || 'Ap chache...';
+  document.getElementById('overlay').classList.add('show');
+}
+function hideOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+}
+
+let toastTimer;
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + (type||'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className='', 3500);
+}
 </script>
 </body>
 </html>
