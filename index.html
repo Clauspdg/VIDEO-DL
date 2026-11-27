@@ -390,8 +390,14 @@ function renderResults(d) {
       </button>
       <button class="btn-share" onclick="shareVideo(null)">📤 Pataje / Sove nan Galri</button>`;
   }
+  const iosTip = IS_CLOUD ? `
+    <div style="background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2);border-radius:10px;padding:11px 13px;font-size:.75rem;color:var(--muted);line-height:1.6" id="ios-tip" style="display:none">
+      📱 <b style="color:var(--text)">iPhone:</b> Klike telechaje → Videyo ouvri nan nouvo tab → Tape <b style="color:var(--text)">⬆ Share</b> → <b style="color:var(--text)">"Save to Photos"</b> → retounen sou tab app la pou kontinye
+    </div>` : '';
+
   actionsHtml += `
     <div class="progress-wrap" id="progress-wrap"><div class="progress-log" id="progress-log"></div></div>
+    ${iosTip}
     ${!IS_CLOUD ? '<button onclick="openFolder()" style="background:transparent;border:none;color:var(--muted);font-size:.75rem;cursor:pointer;padding:4px">📁 Ouvri dosye telechajman</button>' : ''}
   </div>`;
 
@@ -425,12 +431,17 @@ function flashCopy(id, orig) {
   setTimeout(() => { btn.textContent=orig; btn.classList.remove('ok'); }, 1500);
 }
 
+// ── iOS detection ──
+function isIOS() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent);
+}
+
 // ── DOWNLOAD ──
 function downloadItem(index) {
   if (IS_CLOUD) {
     const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + '&item=' + index;
     triggerDownload(url, 'media_' + index + '.mp4');
-    showToast('⏳ Telechajman ' + index + ' kòmanse...', 'ok');
+    showToast('⏳ Medya ' + index + ' ap ouvri...', 'ok');
   } else {
     sseDownload(currentUrl, index);
   }
@@ -439,14 +450,18 @@ function downloadItem(index) {
 function downloadAll() {
   if (!currentData) return;
   if (IS_CLOUD) {
-    // Download each item sequentially
+    if (isIOS()) {
+      // iOS: ouvri premye item — klike ⬇ sou chak pou rès yo
+      showToast('📱 Klike ⬇ sou chak foto/videyo yon pa yon', 'ok');
+      return;
+    }
     const count = currentData.count || 1;
     showToast('⏳ ' + count + ' medya ap telechaje...', 'ok');
     for (let i = 1; i <= count; i++) {
       setTimeout(() => {
         const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + '&item=' + i;
         triggerDownload(url, 'media_' + i + '.mp4');
-      }, (i-1) * 800);
+      }, (i - 1) * 1000);
     }
   } else {
     sseDownload(currentUrl, null);
@@ -455,33 +470,48 @@ function downloadAll() {
 
 function startDownload(itemIndex) {
   if (IS_CLOUD) {
-    const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + (itemIndex ? '&item='+itemIndex : '');
+    const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + (itemIndex ? '&item=' + itemIndex : '');
     triggerDownload(url, 'video.mp4');
-    showToast('⏳ Telechajman kòmanse nan navigatè...', 'ok');
+    if (!isIOS()) showToast('⏳ Telechajman kòmanse...', 'ok');
   } else {
     sseDownload(currentUrl, itemIndex);
   }
 }
 
+// triggerDownload: iOS ouvri nouvo tab (paj la rete), lòt aparèy telechaje dirèk
 function triggerDownload(url, filename) {
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  if (isIOS()) {
+    // iOS Safari: nouvo tab — videyo ouvri la, Tape ⬆ Share → Save to Photos
+    window.open(url, '_blank');
+    setTimeout(() => showToast('📱 Vidéyo ouvri — Tape ⬆ Pui "Save to Photos"', 'ok'), 400);
+  } else {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
 }
 
 async function shareVideo(itemIndex) {
-  const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + (itemIndex ? '&item='+itemIndex : '');
+  const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + (itemIndex ? '&item=' + itemIndex : '');
+
+  if (isIOS()) {
+    // iOS: ouvri nan nouvo tab → Tape ⬆ Share → "Save to Photos"
+    window.open(url, '_blank');
+    setTimeout(() => showToast('📱 Videyo ouvri — Tape ⬆ epi "Save to Photos"', 'ok'), 400);
+    return;
+  }
+
+  // Android/Desktop: Web Share API ak fichye blob
   if (navigator.share) {
     try {
-      showOverlay('Ap prepare fichye...');
+      showOverlay('Ap prepare pou Galri...');
       const r = await fetch(url);
       const blob = await r.blob();
       hideOverlay();
-      const fname = 'video.mp4';
-      const file = new File([blob], fname, { type: 'video/mp4' });
+      const file = new File([blob], 'video.mp4', { type: 'video/mp4' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: currentData?.title || 'Videyo' });
         return;
