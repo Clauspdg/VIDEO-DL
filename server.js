@@ -239,9 +239,36 @@ const server = http.createServer((req, res) => {
     res.writeHead(200);
     res.end(JSON.stringify({ ok: true }));
 
+  } else if (parsed.pathname === '/watch') {
+    // Paj watch pou iOS — ouvri videyo kòm <video> element
+    const videoUrl = parsed.query.url;
+    const item = parsed.query.item || '';
+    if (!videoUrl) { res.writeHead(400); return res.end('URL manke'); }
+    const streamSrc = '/api/stream?url=' + encodeURIComponent(videoUrl) + (item ? '&item=' + item : '');
+    const watchHtml = `<!DOCTYPE html><html><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>VideoDL — Watch</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px}
+video{width:100%;max-width:560px;border-radius:10px;background:#111}
+.tip{color:#aaa;font-family:-apple-system,sans-serif;font-size:.82rem;text-align:center;line-height:1.8;padding:0 8px}
+.tip b{color:#fff}
+.back{color:#8b5cf6;font-family:-apple-system,sans-serif;font-size:.82rem;text-decoration:none;border:1px solid #8b5cf6;padding:8px 18px;border-radius:20px}
+</style></head><body>
+<video controls playsinline autoplay src="${streamSrc}"></video>
+<div class="tip">
+  📱 <b>iPhone:</b> Tape <b>⬆ Share</b> → <b>"Save to Photos"</b><br>
+  🤖 <b>Android:</b> Tape ⋮ sou videyo → <b>"Download"</b>
+</div>
+<a class="back" href="javascript:window.close()">✕ Fèmen tab la</a>
+</body></html>`;
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(watchHtml);
+
   } else if (parsed.pathname === '/api/status') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, cloud: IS_CLOUD, version: '2.0.0' }));
+    res.end(JSON.stringify({ ok: true, cloud: IS_CLOUD, version: '2.1.0' }));
 
   } else {
     res.writeHead(404);

@@ -478,15 +478,19 @@ function startDownload(itemIndex) {
   }
 }
 
-// triggerDownload: iOS ouvri nouvo tab (paj la rete), lòt aparèy telechaje dirèk
-function triggerDownload(url, filename) {
+// triggerDownload: iOS → paj /watch (HTML = pa bloke), Desktop → download dirèk
+function triggerDownload(streamUrl, filename) {
   if (isIOS()) {
-    // iOS Safari: nouvo tab — videyo ouvri la, Tape ⬆ Share → Save to Photos
-    window.open(url, '_blank');
-    setTimeout(() => showToast('📱 Vidéyo ouvri — Tape ⬆ Pui "Save to Photos"', 'ok'), 400);
+    // Ekstrè item si prezan
+    const params = new URLSearchParams((streamUrl.split('?')[1]) || '');
+    const item = params.get('item');
+    let watchUrl = '/watch?url=' + encodeURIComponent(currentUrl);
+    if (item) watchUrl += '&item=' + item;
+    const tab = window.open(watchUrl, '_blank');
+    if (!tab) showToast('⚠ Aktive "Allow Pop-ups" nan Safari Settings', 'err');
   } else {
     const a = document.createElement('a');
-    a.href = url;
+    a.href = streamUrl;
     a.download = filename;
     document.body.appendChild(a);
     a.click();
@@ -498,9 +502,9 @@ async function shareVideo(itemIndex) {
   const url = '/api/stream?url=' + encodeURIComponent(currentUrl) + (itemIndex ? '&item=' + itemIndex : '');
 
   if (isIOS()) {
-    // iOS: ouvri nan nouvo tab → Tape ⬆ Share → "Save to Photos"
-    window.open(url, '_blank');
-    setTimeout(() => showToast('📱 Videyo ouvri — Tape ⬆ epi "Save to Photos"', 'ok'), 400);
+    const watchUrl = '/watch?url=' + encodeURIComponent(currentUrl) + (itemIndex ? '&item=' + itemIndex : '');
+    const tab = window.open(watchUrl, '_blank');
+    if (!tab) showToast('⚠ Aktive "Allow Pop-ups" nan Safari Settings', 'err');
     return;
   }
 
