@@ -240,28 +240,98 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ ok: true }));
 
   } else if (parsed.pathname === '/watch') {
-    // Paj watch pou iOS — ouvri videyo kòm <video> element
     const videoUrl = parsed.query.url;
     const item = parsed.query.item || '';
     if (!videoUrl) { res.writeHead(400); return res.end('URL manke'); }
     const streamSrc = '/api/stream?url=' + encodeURIComponent(videoUrl) + (item ? '&item=' + item : '');
     const watchHtml = `<!DOCTYPE html><html><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>VideoDL — Watch</title>
+<title>VideoDL</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:16px}
-video{width:100%;max-width:560px;border-radius:10px;background:#111}
-.tip{color:#aaa;font-family:-apple-system,sans-serif;font-size:.82rem;text-align:center;line-height:1.8;padding:0 8px}
-.tip b{color:#fff}
-.back{color:#8b5cf6;font-family:-apple-system,sans-serif;font-size:.82rem;text-decoration:none;border:1px solid #8b5cf6;padding:8px 18px;border-radius:20px}
+body{background:#0d0f14;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:-apple-system,sans-serif;color:#fff;padding:16px;gap:16px}
+.player{width:100%;max-width:520px;position:relative;background:#111;border-radius:12px;overflow:hidden;min-height:200px}
+video{width:100%;display:block;border-radius:12px;background:#000}
+.loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#111;border-radius:12px}
+.bar{width:72%;height:5px;background:#1e2330;border-radius:3px;overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,#8b5cf6,#06d6a0);border-radius:3px;width:0%;transition:width .4s}
+.pct{font-size:.8rem;color:#5a6075}
+.actions{width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px}
+.btn-save{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border:none;color:#fff;padding:14px;border-radius:12px;font-size:.95rem;font-weight:700;cursor:pointer;display:none}
+.btn-dl{background:#181c24;border:1px solid #252830;color:#e8eaf0;padding:12px;border-radius:12px;font-size:.85rem;font-weight:600;cursor:pointer;display:none}
+.tip{font-size:.74rem;color:#3a3f52;text-align:center;line-height:1.7}
+.close{font-size:.78rem;color:#8b5cf6;cursor:pointer;text-align:center;padding:6px}
+.err{color:#f72585;font-size:.82rem;text-align:center}
 </style></head><body>
-<video controls playsinline autoplay src="${streamSrc}"></video>
-<div class="tip">
-  📱 <b>iPhone:</b> Tape <b>⬆ Share</b> → <b>"Save to Photos"</b><br>
-  🤖 <b>Android:</b> Tape ⋮ sou videyo → <b>"Download"</b>
+<div class="player">
+  <video id="vid" controls playsinline></video>
+  <div class="loading" id="loading">
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="pct" id="pct">Ap prepare videyo...</div>
+  </div>
 </div>
-<a class="back" href="javascript:window.close()">✕ Fèmen tab la</a>
+<div class="actions">
+  <button class="btn-save" id="btn-save">📤 Sove nan Galri / Pataje</button>
+  <button class="btn-dl" id="btn-dl">⬇ Telechaje Fichye</button>
+  <div class="tip" id="tip"></div>
+  <div class="err" id="err"></div>
+  <div class="close" onclick="window.close()">✕ Fèmen — retounen sou VideoDL</div>
+</div>
+<script>
+const SRC="${streamSrc}";
+let blob=null;
+(async()=>{
+  const fill=document.getElementById('fill');
+  const pct=document.getElementById('pct');
+  const loading=document.getElementById('loading');
+  const vid=document.getElementById('vid');
+  const saveBtn=document.getElementById('btn-save');
+  const dlBtn=document.getElementById('btn-dl');
+  const tip=document.getElementById('tip');
+  const err=document.getElementById('err');
+  try{
+    const r=await fetch(SRC);
+    if(!r.ok)throw new Error('Sèvè: '+r.status);
+    const cl=r.headers.get('content-length');
+    const reader=r.body.getReader();
+    const chunks=[];
+    let got=0;
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      chunks.push(value);
+      got+=value.length;
+      const mb=(got/1048576).toFixed(1);
+      if(cl){const p=Math.min(99,Math.round(got/+cl*100));fill.style.width=p+'%';pct.textContent='Telechaje... '+p+'%';}
+      else{fill.style.width=Math.min(90,got/5242880*100)+'%';pct.textContent='Telechaje... '+mb+' MB';}
+    }
+    blob=new Blob(chunks,{type:'video/mp4'});
+    const bUrl=URL.createObjectURL(blob);
+    vid.src=bUrl;
+    fill.style.width='100%';
+    pct.textContent='Prèt ✓';
+    setTimeout(()=>loading.style.display='none',500);
+    saveBtn.style.display='block';
+    dlBtn.style.display='block';
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
+    tip.innerHTML=ios?'📱 Tape <b style="color:#e8eaf0">Sove nan Galri</b> → chwazi <b style="color:#e8eaf0">Save to Photos</b>':'⬇ Klike pou telechaje oswa pataje fichye a';
+    saveBtn.onclick=async()=>{
+      if(navigator.share){
+        try{
+          const f=new File([blob],'video.mp4',{type:'video/mp4'});
+          if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Videyo'});return;}
+        }catch(e){}
+      }
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='video.mp4';a.click();
+    };
+    dlBtn.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='video.mp4';a.click();};
+  }catch(e){
+    err.textContent='❌ '+e.message;
+    pct.textContent='Echwe';
+    fill.style.background='#f72585';
+  }
+})();
+</script>
 </body></html>`;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(watchHtml);
