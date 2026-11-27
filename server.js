@@ -45,7 +45,11 @@ function runYtdlp(args, callback) {
 
 function getInfo(videoUrl, callback) {
   const platform = detectPlatform(videoUrl);
+  if (IS_CLOUD && platform === 'youtube') {
+    return callback(new Error('YouTube bloke IP cloud. Itilize TikTok, Instagram, Twitter oswa Facebook nan mòd cloud. YouTube disponib nan vèsyon lokal sèlman.'));
+  }
   const args = ['--dump-json', '--no-playlist', '--skip-download'];
+  if (IS_CLOUD) args.push('--js-runtimes', `node:${process.execPath}`);
   if (platform === 'tiktok') args.push('--extractor-args', 'tiktok:api=mobile');
   args.push(videoUrl);
 
@@ -82,6 +86,7 @@ function downloadToDisk(videoUrl, res) {
   const platform = detectPlatform(videoUrl);
   const outputTemplate = path.join(DOWNLOADS_DIR, '%(title)s.%(ext)s');
   const args = ['--no-playlist', '-o', outputTemplate, '--merge-output-format', 'mp4', '--newline'];
+  if (IS_CLOUD) args.push('--js-runtimes', `node:${process.execPath}`);
   if (platform === 'tiktok') {
     args.push('--extractor-args', 'tiktok:api=mobile');
     args.push('-f', 'download_addr-1/download_addr/h264/mp4/best');
@@ -116,6 +121,7 @@ function streamToBrowser(videoUrl, res) {
     const safeName = (title.trim() || 'video').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
 
     const args = ['--no-playlist', '-o', '-'];
+    if (IS_CLOUD) args.push('--js-runtimes', `node:${process.execPath}`);
     if (platform === 'tiktok') {
       args.push('--extractor-args', 'tiktok:api=mobile');
       args.push('-f', 'download_addr-1/download_addr/h264/mp4');
